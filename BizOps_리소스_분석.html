@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>BizOps 3인 리소스 · 자동화 목표 분포</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    background: #f7f6f3;
+    color: #2a2824;
+    padding: 48px 24px;
+    line-height: 1.55;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 1180px; margin: 0 auto; }
+
+  h1 {
+    font-size: 24px; font-weight: 700; margin-bottom: 8px;
+    color: #1f1d1a; letter-spacing: -0.02em;
+  }
+  .subtitle {
+    color: #6b6761; font-size: 13px; margin-bottom: 28px;
+    font-weight: 400;
+  }
+  .subtitle strong { color: #2a2824; font-weight: 600; }
+
+  .framing-note {
+    font-size: 12.5px; color: #5a564b; margin-bottom: 12px;
+    padding: 11px 14px; background: #fbf9f4;
+    border-left: 3px solid #d4bf6c; border-radius: 4px;
+    line-height: 1.55;
+  }
+  .framing-note strong { color: #2a2824; font-weight: 600; }
+  .framing-note a {
+    color: #4a6b96; text-decoration: none; font-weight: 500;
+    margin-left: 2px;
+  }
+  .framing-note a:hover { text-decoration: underline; color: #3a5a82; }
+
+  .toolbar {
+    display: flex; gap: 10px; margin-bottom: 28px; flex-wrap: wrap;
+  }
+  .btn {
+    padding: 9px 16px; border: 1px solid #d6d3cd; background: white;
+    border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 13px;
+    font-weight: 500; transition: all 0.15s; color: #2a2824;
+  }
+  .btn:hover { background: #f0eeea; border-color: #b5afa5; }
+  .btn.primary { background: #dce4ec; color: #2a2824; border-color: #c3d0dc; }
+  .btn.primary:hover { background: #c3d0dc; }
+
+  .section-title {
+    font-size: 15px; font-weight: 600; margin: 32px 0 14px;
+    padding-bottom: 10px; border-bottom: 1px solid #e8e6e1;
+    color: #2a2824; letter-spacing: -0.01em;
+  }
+
+  .person-block { margin-bottom: 28px; }
+  .person-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px; flex-wrap: wrap; gap: 6px;
+  }
+  .person-name { font-size: 15px; font-weight: 600; color: #2a2824; letter-spacing: -0.01em; }
+  .person-role { color: #78716c; font-size: 12px; margin-left: 8px; font-weight: 400; }
+  .person-summary { font-size: 12px; color: #6b6761; font-weight: 400; }
+  .person-summary strong { color: #5a8b6e; font-weight: 600; }
+  .total-warn { color: #a26d48; font-weight: 600; margin-left: 6px; }
+
+  .bar-wrapper { width: 100%; }
+  .parent-row {
+    display: flex; width: 100%; margin-bottom: 6px;
+    font-size: 10.5px; color: #6b6761; font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .parent-group {
+    position: relative;
+    text-align: center; padding: 1px 8px 9px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    min-width: 0; margin-right: 4px;
+    box-sizing: border-box;
+  }
+  .parent-group:last-child { margin-right: 0; }
+  .parent-group.empty { color: transparent; }
+  .parent-group.empty::after { display: none; }
+  .parent-group:not(.empty)::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 5px;
+    border-left: 1.5px solid #8a857c;
+    border-right: 1.5px solid #8a857c;
+    border-top: 1.5px solid #8a857c;
+    pointer-events: none;
+  }
+  .parent-group .count { font-weight: 400; color: #9a958d; margin-left: 4px; font-size: 10px; }
+
+  .bar {
+    display: flex; width: 100%; min-height: 68px;
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid #e8e6e1;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .segment {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #2a2824; font-size: 11px; font-weight: 500; text-align: center;
+    line-height: 1.22; padding: 6px 4px;
+    overflow: hidden; transition: filter 0.2s;
+    cursor: default; min-width: 0;
+    border-right: 1px solid #ffffff;
+  }
+  .segment:last-child { border-right: none; }
+  .segment:hover { filter: brightness(0.94); z-index: 2; }
+  .segment .label {
+    font-weight: 600; letter-spacing: -0.01em;
+    text-align: center; max-width: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-clamp: 2;
+    overflow: hidden;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    line-height: 1.22;
+  }
+  .segment .hours {
+    font-size: 10px; opacity: 0.75; margin-top: 3px; font-weight: 400;
+    text-align: center;
+  }
+
+  .automated { background: #c8e3d0; }
+  .progress  { background: #c6d5e5; }
+  .review    { background: #f4cfac; }
+  .manual    { background: #d6dadf; }
+  .initiative {
+    background: #e8c8d8;
+    position: relative;
+    border-right: none !important;
+  }
+  .initiative::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1.5px dashed #c4829d;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .initiative .label,
+  .initiative .hours {
+    position: relative;
+    z-index: 1;
+  }
+  .initiative .label { white-space: pre-line; }
+
+  .bar-and-marker { position: relative; }
+  .baseline-marker {
+    position: absolute;
+    top: -4px; bottom: -4px;
+    width: 0;
+    border-left: 1.5px dashed #9a958d;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .baseline-marker::after {
+    content: '160h 기준선';
+    position: absolute;
+    bottom: -16px;
+    left: -34px;
+    font-size: 9.5px;
+    color: #9a958d;
+    font-weight: 500;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+    background: #f7f6f3;
+    padding: 0 4px;
+  }
+
+  .legend {
+    display: flex; gap: 22px; margin: 20px 0; font-size: 12px;
+    flex-wrap: wrap; padding: 16px 20px; background: white;
+    border: 1px solid #e8e6e1; border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  }
+  .legend-item { display: flex; align-items: center; gap: 10px; }
+  .legend-color { width: 14px; height: 14px; border-radius: 4px; }
+  .legend-desc { color: #78716c; font-size: 11px; font-weight: 400; }
+  .legend-item strong { font-weight: 600; font-size: 13px; color: #2a2824; }
+
+  .summary-box {
+    background: white; border-radius: 12px; padding: 20px 24px;
+    border: 1px solid #e8e6e1; margin-bottom: 28px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  }
+  .summary-row {
+    display: flex; justify-content: space-between; padding: 11px 0;
+    border-bottom: 1px dashed #efede8; font-size: 13px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-label { color: #6b6761; font-weight: 400; }
+  .summary-value { font-weight: 600; color: #2a2824; }
+  .summary-value.green { color: #5a8b6e; }
+  .summary-value.blue { color: #4a6b96; }
+  .summary-value.orange { color: #a26d48; }
+  .summary-value.gray { color: #78716c; }
+  .summary-value.pink { color: #a8567a; }
+  .summary-note { color: #9a958d; font-size: 11px; font-weight: 400; }
+  .person-summary .init-note { color: #a8567a; font-weight: 600; }
+
+  .target-block {
+    background: #fbecc5; border: 1px solid #e8d58a; border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 16px;
+  }
+  .target-block .label {
+    font-size: 12px; color: #7a5f1f; font-weight: 600; margin-bottom: 10px;
+    display: block; letter-spacing: 0.01em;
+  }
+  .target-inputs {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-size: 14px; color: #2a2824; margin-bottom: 10px;
+  }
+  .target-inputs input {
+    padding: 7px 10px; border: 1px solid #d4bf6c; border-radius: 6px;
+    font-size: 14px; font-weight: 600; font-family: inherit;
+    background: white; width: 80px; text-align: right;
+    color: #2a2824;
+  }
+  .target-inputs input:focus { outline: 2px solid #c7a844; outline-offset: -1px; }
+  .target-inputs .unit { color: #7a5f1f; font-weight: 500; }
+  .target-gap {
+    font-size: 12px; color: #6b6761; padding-top: 10px;
+    border-top: 1px dashed #e8d58a;
+  }
+  .target-gap strong { font-weight: 600; }
+  .target-gap .met { color: #5a8b6e; }
+  .target-gap .short { color: #a26d48; }
+  .target-gap .undefined { color: #9a958d; font-style: normal; }
+
+  /* EDIT PANEL */
+  .edit-panel {
+    display: none; background: #f5f4ef; border: 1px solid #d4cfc2;
+    border-radius: 12px; padding: 20px 24px; margin-bottom: 28px;
+  }
+  .edit-panel.show { display: block; }
+  .edit-panel h3 { font-size: 14px; margin-bottom: 4px; color: #5a4d37; font-weight: 600; }
+  .edit-panel .help { font-size: 11px; color: #78716c; margin-bottom: 14px; font-weight: 400; line-height: 1.6; }
+  .edit-person {
+    background: white; border: 1px solid #e8e6e1; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .edit-person-title {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f0eeea;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .edit-person-title .name { font-weight: 600; font-size: 13px; color: #2a2824; }
+  .edit-person-title .total { font-size: 11px; color: #78716c; font-weight: 500; }
+  .edit-person-title .total.bad { color: #a26d48; font-weight: 600; }
+  .person-fields { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; flex-wrap: wrap; }
+  .person-fields .name-input {
+    padding: 6px 10px; border: 1px solid #d6d3cd; border-radius: 6px;
+    font-size: 13px; font-weight: 600; font-family: inherit;
+    background: white; width: 100px; color: #2a2824;
+  }
+  .person-fields .role-input {
+    padding: 6px 10px; border: 1px solid #d6d3cd; border-radius: 6px;
+    font-size: 12px; font-family: inherit; background: white;
+    flex: 1; min-width: 180px; color: #2a2824;
+  }
+  .person-fields input:focus { outline: 2px solid #b5b2ad; outline-offset: -1px; }
+  .edit-segment-row {
+    display: grid; grid-template-columns: 18px 22px 0.9fr 1.2fr 70px 28px 120px 34px;
+    gap: 6px; margin-bottom: 6px; align-items: center;
+    border-radius: 4px; transition: background 0.12s, opacity 0.12s;
+    padding: 2px 4px;
+  }
+  .edit-segment-row.dragging { opacity: 0.4; background: #eeece6; }
+  .edit-segment-row.drag-over-top    { box-shadow: 0 -2px 0 0 #6b8db5; }
+  .edit-segment-row.drag-over-bottom { box-shadow: 0  2px 0 0 #6b8db5; }
+  .drag-handle {
+    color: #b5afa5; cursor: grab; user-select: none;
+    font-size: 13px; text-align: center; line-height: 1;
+    font-weight: 700;
+  }
+  .drag-handle:hover { color: #6b6761; }
+  .edit-segment-row.dragging .drag-handle { cursor: grabbing; }
+  .edit-segment-row input.parent-input {
+    font-size: 11px; color: #6b6761; font-style: normal;
+  }
+  .edit-segment-row input.parent-input::placeholder { color: #b5afa5; font-style: italic; }
+  .edit-segment-row input, .edit-segment-row select {
+    padding: 6px 8px; border: 1px solid #d6d3cd; border-radius: 6px;
+    font-size: 12px; font-family: inherit; background: white; width: 100%;
+    color: #2a2824;
+  }
+  .edit-segment-row input:focus, .edit-segment-row select:focus {
+    outline: 2px solid #b5b2ad; outline-offset: -1px;
+  }
+  .remove-btn {
+    background: #f0dedb; color: #8a4c3e; border: 1px solid #e0c8c2;
+    border-radius: 6px; cursor: pointer; font-size: 13px; padding: 6px 8px;
+    font-family: inherit;
+  }
+  .remove-btn:hover { background: #e0c8c2; }
+  .add-btn {
+    background: #eae9e4; color: #5a564b; border: 1px dashed #c8c4b8;
+    border-radius: 6px; cursor: pointer; padding: 7px 12px; font-size: 11px;
+    margin-top: 4px; width: 100%; font-family: inherit; font-weight: 500;
+  }
+  .add-btn:hover { background: #dfdcd4; }
+
+  .calc-btn {
+    background: white; color: #8a857c; border: 1px solid #d6d3cd;
+    border-radius: 6px; cursor: pointer; font-size: 12px; padding: 4px 0;
+    font-family: inherit; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .calc-btn:hover { background: #f5f4ef; border-color: #b5afa5; }
+  .calc-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .calc-btn.active {
+    background: #f4e1ec; color: #8a4c6a; border-color: #d9b4c8;
+  }
+  .calc-btn.active:hover { background: #ecd1de; }
+
+  .edit-segment-row input[readonly] {
+    background: #faf8f3; color: #7a756d; cursor: default;
+  }
+
+  .edit-calc-panel {
+    grid-column: 3 / -1;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 8px 10px; margin: -2px 0 6px;
+    background: #f9f3f6; border: 1px dashed #d9b4c8; border-radius: 6px;
+    font-size: 11.5px; color: #5a4d55;
+  }
+  .edit-calc-panel .calc-hint {
+    color: #8a4c6a; font-weight: 600; font-size: 11px;
+    margin-right: 4px;
+  }
+  .edit-calc-panel select,
+  .edit-calc-panel input {
+    padding: 4px 6px; border: 1px solid #d6d3cd; border-radius: 4px;
+    font-size: 11.5px; font-family: inherit; background: white;
+    color: #2a2824; width: auto;
+  }
+  .edit-calc-panel input[type="number"] { width: 50px; text-align: right; }
+  .edit-calc-panel select { padding-right: 18px; }
+  .edit-calc-panel .calc-arrow { color: #8a4c6a; font-weight: 600; margin: 0 2px; }
+  .edit-calc-panel .calc-result {
+    font-weight: 600; color: #8a4c6a; margin-left: auto;
+    background: white; padding: 3px 8px; border-radius: 4px;
+    border: 1px solid #e0c8d4;
+  }
+  .edit-calc-panel .calc-disable {
+    background: transparent; color: #8a857c; border: none;
+    cursor: pointer; font-size: 10.5px; font-family: inherit;
+    padding: 2px 6px; text-decoration: underline;
+  }
+  .edit-calc-panel .calc-disable:hover { color: #5a4d37; }
+  .edit-calc-panel .calc-enable-btn {
+    background: white; color: #8a4c6a; border: 1px solid #d9b4c8;
+    border-radius: 4px; padding: 4px 10px; font-size: 11.5px;
+    font-family: inherit; cursor: pointer; font-weight: 500;
+  }
+  .edit-calc-panel .calc-enable-btn:hover { background: #f4e1ec; }
+
+  /* 버퍼 라디오 */
+  .buffer-radio-wrap {
+    display: flex; align-items: center; justify-content: center;
+  }
+  .buffer-radio-wrap input[type="radio"] {
+    cursor: pointer; margin: 0; accent-color: #8a857c;
+  }
+  .buffer-radio-wrap input[type="radio"]:disabled {
+    cursor: not-allowed; opacity: 0.25;
+  }
+  .edit-segment-row.is-buffer {
+    background: #fff9e6;
+  }
+  .edit-segment-row.is-buffer .drag-handle { color: #b8a048; }
+
+  /* 담당자 헤더 액션 버튼 */
+  .person-action-btn {
+    background: white; color: #2a2824; border: 1px solid #d6d3cd;
+    border-radius: 6px; cursor: pointer; font-size: 11.5px; padding: 5px 10px;
+    font-family: inherit; font-weight: 500; transition: all 0.15s;
+    margin-left: 6px;
+  }
+  .person-action-btn:hover { background: #f0eeea; border-color: #b5afa5; }
+  .person-action-btn.balance { color: #5a8b6e; border-color: #c0d9ca; background: #edf5f0; }
+  .person-action-btn.balance:hover { background: #dcebe2; border-color: #a7c8b5; }
+  .person-action-btn.copy { color: #4a6b96; border-color: #c0cee0; background: #edf2f8; }
+  .person-action-btn.copy:hover { background: #dae5f0; border-color: #a7bccf; }
+
+  .person-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+
+  /* 토스트 */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    background: #2a2824; color: white; padding: 11px 20px; border-radius: 8px;
+    font-size: 13px; z-index: 100; opacity: 0; transition: opacity 0.25s;
+    pointer-events: none; font-family: inherit; font-weight: 500;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  }
+  .toast.show { opacity: 1; }
+
+  /* 접을 수 있는 섹션 (전체 리소스 요약 숨김용) */
+  details.collapsible { margin: 32px 0 14px; }
+  details.collapsible > summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 15px; font-weight: 600;
+    padding-bottom: 10px; border-bottom: 1px solid #e8e6e1;
+    color: #2a2824; letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 8px;
+    user-select: none;
+  }
+  details.collapsible > summary::-webkit-details-marker { display: none; }
+  details.collapsible > summary::before {
+    content: '▸';
+    color: #9a958d; font-size: 11px;
+    transition: transform 0.15s;
+    display: inline-block;
+  }
+  details.collapsible[open] > summary::before { transform: rotate(90deg); }
+  details.collapsible > summary:hover { color: #5a564b; }
+  details.collapsible > summary .hint {
+    font-size: 11px; color: #9a958d; font-weight: 400;
+    letter-spacing: 0; margin-left: 6px;
+  }
+  details.collapsible > .collapsible-body { margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>BizOps 3인 리소스 분석</h1>
+<div class="framing-note"><strong>자동화로 확보할 리소스 목표를 설계하는 차트</strong>입니다. 실제 진척률은 <a href="https://www.notion.so/QandaCX_BizOps-34457ee8a572805c9988ff2a9d27ee51" target="_blank" rel="noopener">노션에서 확인하기 →</a></div>
+<div class="subtitle">기준: 1인 월 리소스 = <strong id="sub-days">20</strong>영업일 × <strong id="sub-hours">8</strong>h = <strong id="sub-perPerson">160</strong>h/월 · <strong>3인 합계</strong> <strong id="sub-total">480</strong>h/월</div>
+
+<div class="toolbar">
+  <button class="btn primary" onclick="toggleEdit()">✏️ 편집 모드 켜기/끄기</button>
+  <button class="btn" onclick="copyAllAsNotionTable()">📋 3인 통합 노션 표 복사</button>
+  <button class="btn" onclick="exportJson()">💾 현재 데이터 JSON 저장</button>
+</div>
+
+<div id="editPanel" class="edit-panel">
+  <h3>✏️ 편집 패널</h3>
+  <div class="help">각 칸의 상위 프로젝트·이름·시간·상태를 바꾸면 바로 반영됩니다. 상위 프로젝트가 같은 연속 칸들은 바 위쪽 라벨로 묶여서 표시됩니다 (비워두면 단독 프로젝트). 왼쪽 ⠿ 핸들로 드래그해서 순서를 바꿀 수 있어요. "+ 추가"로 칸을 더하거나 "×"로 삭제하세요. <strong>🎯 신규 이니셔티브</strong>는 160h 현재 업무 바깥으로 빠져 바 오른쪽 점선 영역에 표시됩니다 (합계 검증 제외). <strong>🧮 버튼</strong>으로 "일/주/월 × 건수 × 시간"을 월 리소스로 자동 계산할 수 있어요 (4주·20영업일 기준, 반올림). <br><strong>● 버퍼 라디오</strong>로 각 담당자의 '버퍼 행'을 한 개 지정하세요 (계산기 행·이니셔티브 행 제외). <strong>⚖️ 160h 맞추기</strong>를 누르면 그 버퍼 행이 `160 − 나머지 합`으로 자동 조정됩니다. <strong>📋 노션 표 복사</strong>는 그 담당자의 세부 리소스 표를 마크다운으로 클립보드에 복사해요 (노션 붙여넣기 시 자동으로 표 블록으로 변환).</div>
+  <div id="editContent"></div>
+</div>
+
+<div class="section-title">1인별 업무 분포</div>
+<div id="peopleContainer"></div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#c8e3d0"></div><div><strong>자동화 완성 (목표)</strong><div class="legend-desc">자동화 완성 시 확보될 리소스</div></div></div>
+  <div class="legend-item"><div class="legend-color" style="background:#c6d5e5"></div><div><strong>자동화 진행 중</strong><div class="legend-desc">개발/고도화 단계</div></div></div>
+  <div class="legend-item"><div class="legend-color" style="background:#f4cfac"></div><div><strong>자동화 검토 중</strong><div class="legend-desc">임팩트 미산정 · 판단 필요</div></div></div>
+  <div class="legend-item"><div class="legend-color" style="background:#d6dadf"></div><div><strong>수동 유지</strong><div class="legend-desc">자동화 보류 · 의도적 유지</div></div></div>
+  <div class="legend-item"><div class="legend-color" style="background:#e8c8d8;border:1.5px dashed #c4829d;box-sizing:border-box;"></div><div><strong>🎯 신규 이니셔티브</strong><div class="legend-desc">160h 목표 외 · 확보 리소스로 시도할 업무</div></div></div>
+</div>
+
+<details class="collapsible">
+  <summary>전체 리소스 요약 <span class="hint">(Q2 목표 설정 · 클릭해서 펼치기)</span></summary>
+  <div class="collapsible-body">
+    <div id="summaryBox" class="summary-box"></div>
+  </div>
+</details>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// ⬇⬇⬇  여기 숫자만 바꾸면 차트 자동 업데이트  ⬇⬇⬇
+//
+// 각 segment는 { label, hours, status } 구조
+// status 종류: "automated"(🟢 완료) | "progress"(🔵 진행중) | "review"(🟠 검토중) | "manual"(⚪ 수동) | "initiative"(🎯 신규 이니셔티브)
+// 한 사람의 non-initiative segments hours 합 = 160 (이니셔티브는 160h 바깥 · 합계 검증 제외)
+// ═══════════════════════════════════════════════════════════════════
+const DEFAULT_DATA = {
+  baseline: { daysPerMonth: 20, hoursPerDay: 8 },
+  people: [
+    {
+      name: "Iris",
+      role: "매칭 전담",
+      segments: [
+        { parent: "매칭 자동화", label: "신규매칭 P1", hours: 32, status: "automated" },
+        { parent: "매칭 자동화", label: "신규매칭 P2", hours: 32, status: "automated" },
+        { parent: "매칭 자동화", label: "재매칭",       hours: 64, status: "automated" },
+        { parent: "매칭 자동화", label: "매칭 사이클 P1", hours: 8,  status: "progress" },
+        { parent: "매칭 자동화", label: "매칭 사이클 P2", hours: 8,  status: "progress" },
+        { parent: null,           label: "예외 대응",     hours: 16, status: "manual" },
+        { parent: null,           label: "매칭 관련 아이디어\ne.g. 수업신청서 개편", hours: 20, status: "initiative" },
+      ]
+    },
+    {
+      name: "Harry",
+      role: "튜터/기기/교재 심사·등록",
+      segments: [
+        { parent: "교재 심사 자동화", label: "P1", hours: 10, status: "automated" },
+        { parent: "교재 심사 자동화", label: "P2", hours: 10, status: "automated" },
+        { parent: null, label: "미등록 교재 업로드", hours: 33, status: "progress" },
+        { parent: null, label: "페널티 어드민",      hours: 12, status: "review" },
+        { parent: null, label: "튜터 관리",          hours: 30, status: "manual" },
+        { parent: null, label: "기기 관리",          hours: 15, status: "manual" },
+        { parent: null, label: "기타 운영",          hours: 50, status: "manual" },
+        { parent: null, label: "AI 튜터 프로파일링",  hours: 20, status: "initiative" },
+      ]
+    },
+    {
+      name: "Jina",
+      role: "정산/Contract 등록",
+      segments: [
+        { parent: null, label: "출판사 정산 ISBN 매핑", hours: 16, status: "automated" },
+        { parent: null, label: "Contract 등록",        hours: 20, status: "automated" },
+        { parent: null, label: "기타 정산 등록",        hours: 15, status: "automated" },
+        { parent: null, label: "신규 온보딩 채팅",      hours: 10, status: "review" },
+        { parent: null, label: "MG summary",          hours: 25, status: "manual" },
+        { parent: null, label: "bookips",             hours: 10, status: "manual" },
+        { parent: null, label: "기타 업무",            hours: 64, status: "manual" },
+        { parent: null, label: "운영 관련 아이디어",    hours: 20, status: "initiative" },
+      ]
+    }
+  ]
+};
+// ═══════════════════════════════════════════════════════════════════
+
+const STATUS_COLORS = { automated: "#c8e3d0", progress: "#c6d5e5", review: "#f4cfac", manual: "#d6dadf", initiative: "#e8c8d8" };
+const STATUS_LABELS = { automated: "자동화 완료", progress: "자동화 진행 중", review: "자동화 검토 중", manual: "수동 유지", initiative: "신규 이니셔티브" };
+
+let DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let TARGET = { pct: null };  // Q2 내 확보 목표 % (null = 미정)
+let openCalcPanels = new Set();  // "pi:si" 형태로 펼쳐진 계산기 패널 추적
+
+// ─── 계산기: cadence × count × (h시간 m분) → 월 시간(반올림) ───
+// 영업일 기준: 1달 = 20영업일 = 4주
+const CADENCE_MULT = { daily: 20, weekly: 4, monthly: 1 };
+const CADENCE_LABEL = { daily: '일', weekly: '주', monthly: '월' };
+
+function calcToHours(calc) {
+  if (!calc) return 0;
+  const mult = CADENCE_MULT[calc.cadence] || 0;
+  const minutesPerEvent = (Number(calc.hours) || 0) * 60 + (Number(calc.minutes) || 0);
+  const count = Number(calc.count) || 0;
+  const monthlyMin = count * mult * minutesPerEvent;
+  return Math.round(monthlyMin / 60);
+}
+
+function calcBreakdown(calc) {
+  if (!calc) return '';
+  const unit = CADENCE_LABEL[calc.cadence] || '?';
+  const parts = [];
+  if (Number(calc.hours) > 0) parts.push(`${calc.hours}시간`);
+  if (Number(calc.minutes) > 0) parts.push(`${calc.minutes}분`);
+  const timeStr = parts.join(' ') || '0분';
+  return `📐 ${unit} ${calc.count || 0}회 × ${timeStr}`;
+}
+
+function perPerson() { return DATA.baseline.daysPerMonth * DATA.baseline.hoursPerDay; }
+// core = 160h 기준 안쪽(현재 업무). initiative는 기준선 바깥 — 합계 검증에서 제외
+function personCoreTotal(p) { return p.segments.reduce((s, seg) => s + (seg.status === 'initiative' ? 0 : Number(seg.hours || 0)), 0); }
+function personShownTotal(p) { return p.segments.reduce((s, seg) => s + Number(seg.hours || 0), 0); }
+function personTotal(p) { return personCoreTotal(p); } // 호환용 — 경고는 core 기준
+
+function groupByParent(segments) {
+  const groups = [];
+  let current = null;
+  segments.forEach(seg => {
+    if (seg.parent && current && current.parent === seg.parent) {
+      current.segments.push(seg);
+      current.hours += Number(seg.hours || 0);
+    } else {
+      current = { parent: seg.parent || null, segments: [seg], hours: Number(seg.hours || 0) };
+      groups.push(current);
+    }
+  });
+  return groups;
+}
+
+function renderBars() {
+  const root = document.getElementById('peopleContainer');
+  const cap = perPerson();
+  // 3인의 표시 총합 중 최대값을 기준(100%)으로 각 바의 가로 길이를 스케일링.
+  // 모든 사람이 160+20=180h면 세 바 모두 100% 길이, 기준선 마커는 88.9% 지점.
+  const maxShown = Math.max(cap, ...DATA.people.map(personShownTotal));
+
+  root.innerHTML = DATA.people.map((p, pi) => {
+    const coreTotal = personCoreTotal(p);
+    const shownTotal = personShownTotal(p);
+    const byStatus = { automated: 0, progress: 0, review: 0, manual: 0, initiative: 0 };
+    p.segments.forEach(s => byStatus[s.status] = (byStatus[s.status] || 0) + Number(s.hours || 0));
+    const freed = byStatus.automated;
+    const freedPct = cap > 0 ? (freed / cap * 100).toFixed(1) : 0;
+
+    const totalWarning = coreTotal !== cap
+      ? `<span class="total-warn">⚠ 현재 업무 합계 ${coreTotal}h (기준 ${cap}h)</span>`
+      : '';
+
+    const barWidthPct = maxShown > 0 ? (shownTotal / maxShown * 100) : 100;
+    const hasInitiative = shownTotal > coreTotal;
+    const baselinePctWithinBar = hasInitiative && shownTotal > 0 ? (coreTotal / shownTotal * 100) : null;
+
+    const groups = groupByParent(p.segments);
+    const hasAnyParent = groups.some(g => g.parent);
+
+    const parentRowHtml = hasAnyParent
+      ? `<div class="parent-row">` + groups.map(g => {
+          const widthPct = shownTotal > 0 ? (g.hours / shownTotal * 100) : 0;
+          if (g.parent) {
+            return `<div class="parent-group" style="width: ${widthPct}%" title="${g.parent} · ${g.hours}h (${g.segments.length}개 하위)">${g.parent}<span class="count">· ${g.hours}h</span></div>`;
+          }
+          return `<div class="parent-group empty" style="width: ${widthPct}%">·</div>`;
+        }).join('') + `</div>`
+      : '';
+
+    const segmentsHtml = p.segments.map((seg, si) => {
+      const pct = shownTotal > 0 ? (seg.hours / shownTotal * 100) : 0;
+      const next = p.segments[si + 1];
+      const isLast = si === p.segments.length - 1;
+      const isGroupBoundary = !isLast && (!seg.parent || !next.parent || seg.parent !== next.parent);
+      const borderStyle = isLast ? 'none' : (isGroupBoundary ? '3px solid #ffffff' : '1px solid #ffffff');
+      const parentTip = seg.parent ? `${seg.parent} / ` : '';
+      const titleLabel = String(seg.label).replace(/\n/g, ' ');
+      const calcTip = seg.calc ? `\n${calcBreakdown(seg.calc)}` : '';
+      return `<div class="segment ${seg.status}" style="width: ${pct}%; border-right: ${borderStyle};" title="${parentTip}${titleLabel} · ${seg.hours}h · ${STATUS_LABELS[seg.status]}${calcTip}">
+        <span class="label">${seg.label}</span><span class="hours">${seg.hours}h</span>
+      </div>`;
+    }).join('');
+
+    const baselineHtml = baselinePctWithinBar !== null
+      ? `<div class="baseline-marker" style="left: ${baselinePctWithinBar}%;" title="160h 기준선 — 이 선 이후는 신규 이니셔티브 (목표 외)"></div>`
+      : '';
+
+    const initNote = byStatus.initiative
+      ? ` · <span class="init-note">🎯 ${byStatus.initiative}h</span>`
+      : '';
+
+    return `<div class="person-block">
+      <div class="person-header">
+        <div><span class="person-name">👤 ${p.name}</span><span class="person-role">${p.role} · ${cap}h/월</span></div>
+        <div class="person-summary">확보 <strong>${freed}h (${freedPct}%)</strong> · 진행중 ${byStatus.progress}h · 검토 ${byStatus.review}h · 수동 ${byStatus.manual}h${initNote} ${totalWarning}</div>
+      </div>
+      <div class="bar-wrapper" style="width: ${barWidthPct}%;">
+        ${parentRowHtml}
+        <div class="bar-and-marker">
+          <div class="bar">${segmentsHtml}</div>
+          ${baselineHtml}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSummary() {
+  const cap = perPerson();
+  const totalCap = cap * DATA.people.length;
+  const byStatus = { automated: 0, progress: 0, review: 0, manual: 0, initiative: 0 };
+  DATA.people.forEach(p => p.segments.forEach(s => byStatus[s.status] += Number(s.hours || 0)));
+
+  const pct = (h) => totalCap > 0 ? (h / totalCap * 100).toFixed(1) : '0.0';
+  const confirmedHrs = byStatus.automated;
+  const confirmedPct = totalCap > 0 ? (confirmedHrs / totalCap * 100) : 0;
+
+  // Target block
+  const tPct = TARGET.pct;
+  const tHrs = tPct != null ? Math.round(totalCap * tPct / 100) : '';
+  const tPctDisplay = tPct != null ? tPct : '';
+  let gapHtml;
+  if (tPct == null || tPct === '') {
+    gapHtml = `<span class="undefined">목표 미정 — 숫자를 입력하면 현재 확정값과 갭이 자동 계산돼요</span>`;
+  } else {
+    const gap = tPct - confirmedPct;
+    const gapHrsAbs = Math.round(Math.abs(totalCap * gap / 100));
+    if (gap <= 0) {
+      gapHtml = `현재 확정: <strong>${confirmedPct.toFixed(1)}%</strong> → <strong class="met">목표 달성 (+${Math.abs(gap).toFixed(1)}%, +${gapHrsAbs}h/월)</strong>`;
+    } else {
+      gapHtml = `현재 확정: <strong>${confirmedPct.toFixed(1)}%</strong> → <strong class="short">목표까지 △${gap.toFixed(1)}% (${gapHrsAbs}h/월 추가 확보 필요)</strong>`;
+    }
+  }
+
+  document.getElementById('summaryBox').innerHTML = `
+    <div class="target-block">
+      <span class="label">🎯 Q2 내 확보 목표</span>
+      <div class="target-inputs">
+        <input type="number" id="targetPct" value="${tPctDisplay}" min="0" max="100" step="1" placeholder="__" oninput="updateTarget('pct', this.value)">
+        <span class="unit">%</span>
+        <span class="unit" style="margin-left:6px;">(</span>
+        <input type="number" id="targetHrs" value="${tHrs}" min="0" step="1" placeholder="__" oninput="updateTarget('hrs', this.value)">
+        <span class="unit">h/월)</span>
+      </div>
+      <div class="target-gap">${gapHtml}</div>
+    </div>
+    <div class="summary-row"><span class="summary-label">총 리소스 (${DATA.people.length}인)</span><span class="summary-value">${totalCap}h/월</span></div>
+    <div class="summary-row"><span class="summary-label">🟢 자동화 완성 (목표)</span><span class="summary-value green">${byStatus.automated}h/월 (${pct(byStatus.automated)}%)</span></div>
+    <div class="summary-row"><span class="summary-label">🔵 자동화 진행 중</span><span class="summary-value blue">${byStatus.progress}h/월 (${pct(byStatus.progress)}%)</span></div>
+    <div class="summary-row"><span class="summary-label">🟠 자동화 검토 중</span><span class="summary-value orange">${byStatus.review}h/월 (${pct(byStatus.review)}%)</span></div>
+    <div class="summary-row"><span class="summary-label">⚪ 수동 유지</span><span class="summary-value gray">${byStatus.manual}h/월 (${pct(byStatus.manual)}%)</span></div>
+    <div class="summary-row"><span class="summary-label">🎯 신규 이니셔티브 <span class="summary-note">(${totalCap}h 목표 외 · 확보 리소스 투자)</span></span><span class="summary-value pink">${byStatus.initiative}h/월</span></div>
+  `;
+
+  document.getElementById('sub-days').textContent = DATA.baseline.daysPerMonth;
+  document.getElementById('sub-hours').textContent = DATA.baseline.hoursPerDay;
+  document.getElementById('sub-perPerson').textContent = cap;
+  document.getElementById('sub-total').textContent = totalCap;
+}
+
+function renderEditPanel() {
+  const cap = perPerson();
+  const root = document.getElementById('editContent');
+  root.innerHTML = DATA.people.map((p, pi) => {
+    const total = personTotal(p);
+    const totalClass = total === cap ? '' : 'bad';
+    const segRows = p.segments.map((seg, si) => {
+      const key = `${pi}:${si}`;
+      const isInitiative = seg.status === 'initiative';
+      const hasCalc = !!seg.calc;
+      const isOpen = openCalcPanels.has(key);
+      const calcBtnClass = hasCalc ? 'calc-btn active' : 'calc-btn';
+      const calcBtnDisabled = isInitiative ? 'disabled' : '';
+      const calcBtnTitle = isInitiative
+        ? '신규 이니셔티브는 꿈 영역 — 계산기 제외'
+        : (hasCalc ? '계산 모드 켜짐 (클릭해서 패널 열기/닫기)' : '계산 모드로 전환');
+      const hoursReadonly = hasCalc ? 'readonly' : '';
+      const hoursTitle = hasCalc ? '계산기로 자동 계산됨 — 수정하려면 🧮 버튼으로 수동 전환' : '';
+
+      let calcPanelHtml = '';
+      if (isOpen && !isInitiative) {
+        if (hasCalc) {
+          const c = seg.calc;
+          const computed = calcToHours(c);
+          calcPanelHtml = `
+            <div class="edit-calc-panel">
+              <span class="calc-hint">🧮 계산</span>
+              <select onchange="updateCalc(${pi}, ${si}, 'cadence', this.value)">
+                <option value="daily"   ${c.cadence==='daily'  ?'selected':''}>일</option>
+                <option value="weekly"  ${c.cadence==='weekly' ?'selected':''}>주</option>
+                <option value="monthly" ${c.cadence==='monthly'?'selected':''}>월</option>
+              </select>
+              <input type="number" value="${c.count}" min="0" step="1" onchange="updateCalc(${pi}, ${si}, 'count', this.value)" title="건수">
+              <span>회 ×</span>
+              <input type="number" value="${c.hours}" min="0" step="1" onchange="updateCalc(${pi}, ${si}, 'hours', this.value)" title="시간">
+              <span>시</span>
+              <input type="number" value="${c.minutes}" min="0" max="59" step="1" onchange="updateCalc(${pi}, ${si}, 'minutes', this.value)" title="분">
+              <span>분</span>
+              <span class="calc-arrow">→</span>
+              <span class="calc-result">${computed}h/월</span>
+              <button class="calc-disable" onclick="disableCalc(${pi}, ${si})" title="수동 입력으로 전환">수동 전환</button>
+            </div>`;
+        } else {
+          calcPanelHtml = `
+            <div class="edit-calc-panel">
+              <span class="calc-hint">🧮 계산기</span>
+              <span>이 업무의 소요 시간을 자동 계산하시겠어요? (예: 주 5회 × 10분 → 3h/월)</span>
+              <button class="calc-enable-btn" onclick="enableCalc(${pi}, ${si})">계산 모드로 전환</button>
+            </div>`;
+        }
+      }
+
+      const bufferDisabled = (hasCalc || isInitiative) ? 'disabled' : '';
+      const bufferTitle = isInitiative
+        ? '신규 이니셔티브는 버퍼가 될 수 없어요'
+        : hasCalc
+          ? '계산기 행은 버퍼가 될 수 없어요 (수식이 깨짐)'
+          : '이 행을 160h 버퍼로 지정 (⚖️ 맞추기 누르면 이 행이 조정됨)';
+      const isBuffer = !!seg.isBuffer;
+      const rowClasses = ['edit-segment-row'];
+      if (isBuffer) rowClasses.push('is-buffer');
+
+      return `
+      <div class="${rowClasses.join(' ')}" draggable="true"
+        ondragstart="onDragStart(event, ${pi}, ${si})"
+        ondragover="onDragOver(event, ${pi}, ${si})"
+        ondragleave="onDragLeave(event)"
+        ondrop="onDrop(event, ${pi}, ${si})"
+        ondragend="onDragEnd(event)">
+        <span class="drag-handle" title="드래그해서 순서 이동">⠿</span>
+        <span class="buffer-radio-wrap" title="${bufferTitle}">
+          <input type="radio" name="buffer-${pi}" ${isBuffer?'checked':''} ${bufferDisabled} onchange="setBuffer(${pi}, ${si})">
+        </span>
+        <input type="text" class="parent-input" value="${seg.parent || ''}" onchange="updateField(${pi}, ${si}, 'parent', this.value)" placeholder="상위 프로젝트(선택)">
+        <input type="text" value="${seg.label}" onchange="updateField(${pi}, ${si}, 'label', this.value)" placeholder="프로젝트/업무명">
+        <input type="number" value="${seg.hours}" min="0" step="1" ${hoursReadonly} title="${hoursTitle}" onchange="updateField(${pi}, ${si}, 'hours', this.value)" placeholder="시간">
+        <button class="${calcBtnClass}" ${calcBtnDisabled} title="${calcBtnTitle}" onclick="toggleCalcPanel(${pi}, ${si})">🧮</button>
+        <select onchange="updateField(${pi}, ${si}, 'status', this.value)">
+          <option value="automated"  ${seg.status==='automated' ?'selected':''}>🟢 자동화 완료</option>
+          <option value="progress"   ${seg.status==='progress'  ?'selected':''}>🔵 진행 중</option>
+          <option value="review"     ${seg.status==='review'    ?'selected':''}>🟠 검토 중</option>
+          <option value="manual"     ${seg.status==='manual'    ?'selected':''}>⚪ 수동 유지</option>
+          <option value="initiative" ${seg.status==='initiative'?'selected':''}>🎯 신규 이니셔티브</option>
+        </select>
+        <button class="remove-btn" onclick="removeSeg(${pi}, ${si})" title="삭제">×</button>
+        ${calcPanelHtml}
+      </div>
+    `;
+    }).join('');
+    const hasBuffer = p.segments.some(s => s.isBuffer);
+    const balanceBtnTitle = hasBuffer
+      ? `버퍼 행으로 ${cap}h 맞추기`
+      : `먼저 각 행 왼쪽 ● 라디오로 버퍼 행을 지정하세요`;
+    return `<div class="edit-person">
+      <div class="edit-person-title">
+        <div class="person-fields">
+          <span style="font-size:16px;">👤</span>
+          <input type="text" class="name-input" value="${p.name}" onchange="updatePerson(${pi}, 'name', this.value)" placeholder="이름">
+          <input type="text" class="role-input" value="${p.role}" onchange="updatePerson(${pi}, 'role', this.value)" placeholder="담당 업무 (예: 매칭 전담)">
+        </div>
+        <div class="person-actions">
+          <button class="person-action-btn balance" onclick="balancePerson(${pi})" title="${balanceBtnTitle}">⚖️ ${cap}h 맞추기</button>
+          <button class="person-action-btn copy" onclick="copyPersonAsNotionTable(${pi})" title="${p.name}의 세부 리소스 표를 노션용 마크다운으로 클립보드에 복사">📋 노션 표 복사</button>
+          <span class="total ${totalClass}" style="margin-left:10px;">합계 ${total}h / 기준 ${cap}h</span>
+        </div>
+      </div>
+      ${segRows}
+      <button class="add-btn" onclick="addSeg(${pi})">+ 칸 추가</button>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() {
+  renderBars();
+  renderSummary();
+  if (document.getElementById('editPanel').classList.contains('show')) renderEditPanel();
+}
+
+function updateField(pi, si, field, val) {
+  if (field === 'hours') val = Number(val) || 0;
+  if (field === 'parent') val = val.trim() || null;
+  const seg = DATA.people[pi].segments[si];
+  seg[field] = val;
+  // 신규 이니셔티브로 바꾸면 계산기 연결 해제 (꿈 영역 — 계산 제외)
+  if (field === 'status' && val === 'initiative' && seg.calc) {
+    delete seg.calc;
+    openCalcPanels.delete(`${pi}:${si}`);
+  }
+  // 신규 이니셔티브는 버퍼가 될 수 없음
+  if (field === 'status' && val === 'initiative' && seg.isBuffer) {
+    delete seg.isBuffer;
+  }
+  renderAll();
+}
+
+// ─── 계산기 패널 토글 / enable / disable / update ───
+function toggleCalcPanel(pi, si) {
+  const key = `${pi}:${si}`;
+  if (openCalcPanels.has(key)) openCalcPanels.delete(key);
+  else openCalcPanels.add(key);
+  renderEditPanel();
+}
+
+function enableCalc(pi, si) {
+  const seg = DATA.people[pi].segments[si];
+  if (seg.status === 'initiative') return;
+  // 계산기 행은 버퍼가 될 수 없음 — 버퍼였다면 해제
+  if (seg.isBuffer) delete seg.isBuffer;
+  // 현재 hours 값을 역산: count=1, cadence=monthly, hours=seg.hours (그대로 유지되는 기본값)
+  seg.calc = {
+    cadence: 'monthly',
+    count: 1,
+    hours: Number(seg.hours) || 0,
+    minutes: 0
+  };
+  seg.hours = calcToHours(seg.calc);
+  openCalcPanels.add(`${pi}:${si}`);
+  renderAll();
+}
+
+function disableCalc(pi, si) {
+  const seg = DATA.people[pi].segments[si];
+  // 계산된 hours는 그대로 유지, calc 객체만 제거 → 수동 편집 가능
+  delete seg.calc;
+  renderAll();
+}
+
+function updateCalc(pi, si, field, val) {
+  const seg = DATA.people[pi].segments[si];
+  if (!seg.calc) return;
+  if (field === 'cadence') {
+    seg.calc.cadence = val;
+  } else {
+    let n = Number(val) || 0;
+    if (field === 'minutes') n = Math.max(0, Math.min(59, n));
+    else n = Math.max(0, n);
+    seg.calc[field] = n;
+  }
+  seg.hours = calcToHours(seg.calc);
+  renderAll();
+}
+function updatePerson(pi, field, val) {
+  DATA.people[pi][field] = val;
+  renderAll();
+}
+
+function updateTarget(field, val) {
+  const totalCap = perPerson() * DATA.people.length;
+  if (val === '' || val == null) {
+    TARGET.pct = null;
+  } else if (field === 'pct') {
+    TARGET.pct = Math.max(0, Math.min(100, Number(val) || 0));
+  } else if (field === 'hrs') {
+    const hrs = Math.max(0, Number(val) || 0);
+    TARGET.pct = totalCap > 0 ? Number((hrs / totalCap * 100).toFixed(1)) : 0;
+  }
+  // Partial update to preserve focus on the input being edited
+  const pctEl = document.getElementById('targetPct');
+  const hrsEl = document.getElementById('targetHrs');
+  if (TARGET.pct == null) {
+    if (pctEl && field !== 'pct') pctEl.value = '';
+    if (hrsEl && field !== 'hrs') hrsEl.value = '';
+  } else {
+    if (pctEl && field !== 'pct') pctEl.value = TARGET.pct;
+    if (hrsEl && field !== 'hrs') hrsEl.value = Math.round(totalCap * TARGET.pct / 100);
+  }
+  updateGapDisplay();
+}
+
+function updateGapDisplay() {
+  const totalCap = perPerson() * DATA.people.length;
+  const byStatus = { automated: 0, progress: 0, review: 0, manual: 0 };
+  DATA.people.forEach(p => p.segments.forEach(s => byStatus[s.status] += Number(s.hours || 0)));
+  const confirmedPct = totalCap > 0 ? (byStatus.automated / totalCap * 100) : 0;
+  const gapEl = document.querySelector('.target-gap');
+  if (!gapEl) return;
+  const tPct = TARGET.pct;
+  if (tPct == null) {
+    gapEl.innerHTML = `<span class="undefined">목표 미정 — 숫자를 입력하면 현재 확정값과 갭이 자동 계산돼요</span>`;
+  } else {
+    const gap = tPct - confirmedPct;
+    const gapHrsAbs = Math.round(Math.abs(totalCap * gap / 100));
+    if (gap <= 0) {
+      gapEl.innerHTML = `현재 확정: <strong>${confirmedPct.toFixed(1)}%</strong> → <strong class="met">목표 달성 (+${Math.abs(gap).toFixed(1)}%, +${gapHrsAbs}h/월)</strong>`;
+    } else {
+      gapEl.innerHTML = `현재 확정: <strong>${confirmedPct.toFixed(1)}%</strong> → <strong class="short">목표까지 △${gap.toFixed(1)}% (${gapHrsAbs}h/월 추가 확보 필요)</strong>`;
+    }
+  }
+}
+function removeSeg(pi, si) {
+  DATA.people[pi].segments.splice(si, 1);
+  // 인덱스가 밀리므로 해당 사람의 계산 패널 상태 초기화
+  clearOpenCalcPanelsFor(pi);
+  renderAll();
+}
+function addSeg(pi) {
+  DATA.people[pi].segments.push({ parent: null, label: "새 업무", hours: 10, status: "manual" });
+  renderAll();
+}
+function clearOpenCalcPanelsFor(pi) {
+  const prefix = `${pi}:`;
+  for (const key of Array.from(openCalcPanels)) {
+    if (key.startsWith(prefix)) openCalcPanels.delete(key);
+  }
+}
+
+// ─── 버퍼 행 지정 ───
+function setBuffer(pi, si) {
+  const segs = DATA.people[pi].segments;
+  segs.forEach((s, i) => {
+    if (i === si) s.isBuffer = true;
+    else delete s.isBuffer;
+  });
+  renderAll();
+}
+
+// ─── ⚖️ 160h 맞추기 (버퍼 행 조정) ───
+function balancePerson(pi) {
+  const p = DATA.people[pi];
+  const cap = perPerson();
+  const bufferIdx = p.segments.findIndex(s => s.isBuffer);
+  if (bufferIdx === -1) {
+    showToast(`⚠ 먼저 ${p.name}의 버퍼 행을 지정해주세요 (각 행 왼쪽 ● 라디오)`);
+    return;
+  }
+  const othersSum = p.segments.reduce((sum, seg, i) => {
+    if (i === bufferIdx) return sum;
+    if (seg.status === 'initiative') return sum;
+    return sum + Number(seg.hours || 0);
+  }, 0);
+  const newHours = cap - othersSum;
+  if (newHours < 0) {
+    showToast(`⚠ 다른 행들 합이 ${othersSum}h로 ${cap}h를 ${othersSum - cap}h 초과했어요. 다른 행을 줄이세요`);
+    return;
+  }
+  p.segments[bufferIdx].hours = newHours;
+  const label = p.segments[bufferIdx].label.split('\n')[0];
+  showToast(`${p.name} → '${label}' = ${newHours}h (합계 ${cap}h 맞춤)`);
+  renderAll();
+}
+
+// ─── 📋 노션 표 복사 ───
+function escapeMd(s) {
+  return String(s || '').replace(/\n/g, ' / ').replace(/\|/g, '\\|');
+}
+function segRowToMd(person, seg) {
+  const parent = seg.parent ? escapeMd(seg.parent) : '—';
+  const label = escapeMd(seg.label);
+  const status = STATUS_LABELS[seg.status] || seg.status;
+  if (seg.calc) {
+    const c = seg.calc;
+    const unit = CADENCE_LABEL[c.cadence] || '?';
+    const parts = [];
+    if (Number(c.hours) > 0) parts.push(`${c.hours}시간`);
+    if (Number(c.minutes) > 0) parts.push(`${c.minutes}분`);
+    const timeStr = parts.join(' ') || '0분';
+    return `| ${person} | ${parent} | ${label} | ${status} | ${unit} | ${c.count} | ${timeStr} | ${seg.hours}h |`;
+  } else {
+    return `| ${person} | ${parent} | ${label} | ${status} | — | — | — | ${seg.hours}h |`;
+  }
+}
+
+function buildPersonTableMd(p) {
+  const coreTotal = personCoreTotal(p);
+  const initTotal = p.segments.reduce((s, seg) => s + (seg.status === 'initiative' ? Number(seg.hours || 0) : 0), 0);
+  const header = `| 담당자 | 상위 프로젝트 | 업무 | 상태 | 빈도 | 건수 | 단건 소요 | 월 환산 |`;
+  const divider = `| --- | --- | --- | --- | --- | --- | --- | --- |`;
+  const rows = p.segments.map(seg => segRowToMd(p.name, seg));
+  const totalLabel = initTotal > 0
+    ? `**${coreTotal}h** (+ 🎯 이니셔티브 ${initTotal}h)`
+    : `**${coreTotal}h**`;
+  const totalRow = `| **합계** |  |  |  |  |  |  | ${totalLabel} |`;
+  const title = `**${p.name} (${p.role}) — 월 리소스 ${coreTotal}h${initTotal > 0 ? ` + 이니셔티브 ${initTotal}h` : ''}**`;
+  return `${title}\n\n${header}\n${divider}\n${rows.join('\n')}\n${totalRow}`;
+}
+
+function copyPersonAsNotionTable(pi) {
+  const p = DATA.people[pi];
+  const md = buildPersonTableMd(p);
+  copyToClipboard(md).then(ok => {
+    if (ok) showToast(`✅ ${p.name} 표가 복사됐어요. 노션에서 Ctrl+V(⌘V) 하면 표 블록으로 붙습니다`);
+    else showToast(`⚠ 복사 실패 — 브라우저 권한을 확인해주세요`);
+  });
+}
+
+function copyAllAsNotionTable() {
+  const parts = DATA.people.map(p => buildPersonTableMd(p));
+  const md = parts.join('\n\n---\n\n');
+  copyToClipboard(md).then(ok => {
+    if (ok) showToast(`✅ 3인 통합 표가 복사됐어요. 노션에서 Ctrl+V(⌘V)로 붙여넣으세요`);
+    else showToast(`⚠ 복사 실패 — 브라우저 권한을 확인해주세요`);
+  });
+}
+
+function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (_) { return false; }
+}
+
+// ─── Toast ───
+let _toastTimer = null;
+function showToast(msg) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ─── Drag & Drop (within the same person's segment list) ───
+let dragSrc = null; // { pi, si }
+
+function onDragStart(e, pi, si) {
+  dragSrc = { pi, si };
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', pi + ':' + si); } catch (_) {}
+  e.currentTarget.classList.add('dragging');
+}
+
+function onDragEnd(e) {
+  e.currentTarget && e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.edit-segment-row').forEach(el => {
+    el.classList.remove('drag-over-top', 'drag-over-bottom');
+  });
+  dragSrc = null;
+}
+
+function onDragOver(e, pi, si) {
+  if (!dragSrc) return;
+  if (dragSrc.pi !== pi) return; // 같은 담당자 안에서만 이동
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const row = e.currentTarget;
+  if (dragSrc.si === si) {
+    row.classList.remove('drag-over-top', 'drag-over-bottom');
+    return;
+  }
+  const rect = row.getBoundingClientRect();
+  const isTop = (e.clientY - rect.top) < rect.height / 2;
+  row.classList.toggle('drag-over-top', isTop);
+  row.classList.toggle('drag-over-bottom', !isTop);
+}
+
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
+}
+
+function onDrop(e, pi, si) {
+  e.preventDefault();
+  if (!dragSrc || dragSrc.pi !== pi) { dragSrc = null; return; }
+  const from = dragSrc.si;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const insertAfter = (e.clientY - rect.top) >= rect.height / 2;
+  let to = si + (insertAfter ? 1 : 0);
+  document.querySelectorAll('.edit-segment-row').forEach(el => {
+    el.classList.remove('drag-over-top', 'drag-over-bottom', 'dragging');
+  });
+  if (from === to || from + 1 === to) { dragSrc = null; return; }
+  const segs = DATA.people[pi].segments;
+  const [moved] = segs.splice(from, 1);
+  if (from < to) to--;
+  segs.splice(to, 0, moved);
+  // 순서가 바뀌면 인덱스가 꼬이므로 해당 사람의 계산 패널 상태 초기화
+  clearOpenCalcPanelsFor(pi);
+  dragSrc = null;
+  renderAll();
+}
+
+function toggleEdit() {
+  const panel = document.getElementById('editPanel');
+  panel.classList.toggle('show');
+  if (panel.classList.contains('show')) renderEditPanel();
+}
+
+function exportJson() {
+  const str = JSON.stringify(DATA, null, 2);
+  const blob = new Blob([str], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'bizops_data.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
